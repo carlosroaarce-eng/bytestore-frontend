@@ -1,6 +1,6 @@
 # ByteStore React
 
-Frontend actualizado del proyecto ByteStore para la Evaluación Parcial 2 (DSY1104).
+Frontend del proyecto ByteStore para la Evaluación Parcial 3 (DSY1104): tienda React conectada a la API REST de `bytestore-backend` con autenticación JWT, roles y checkout.
 
 ## Scripts
 - `npm start`: abre la aplicación en modo desarrollo.
@@ -15,3 +15,9 @@ Frontend actualizado del proyecto ByteStore para la Evaluación Parcial 2 (DSY11
 - `src/components/templates`: estructura de página.
 - `src/utils`: validaciones y utilidades puras.
 - `docs/`: ERS y cobertura de testing.
+- `src/services/`: cliente axios, interceptores JWT y funciones REST.
+
+## Repositorios
+
+- Frontend: https://github.com/carlosroaarce-eng/bytestore-frontend
+- Backend: https://github.com/carlosroaarce-eng/bytestore-backend
