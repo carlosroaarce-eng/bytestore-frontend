@@ -9,6 +9,7 @@ import ContactForm from './components/organisms/ContactForm';
 import LoginForm from './components/organisms/LoginForm';
 import RegisterForm from './components/organisms/RegisterForm';
 import ProductTable from './components/organisms/ProductTable';
+import AdminCharts from './components/organisms/AdminCharts';
 import Button from './components/atoms/Button';
 import { enPruebas, getToken, clearTokens } from './services/api';
 import {
@@ -352,6 +353,7 @@ function App() {
       content = session && (session.tipo === 'Administrador' || session.tipo === 'Vendedor') ? (
         <div className="container py-5">
           <h1 className="h2 mb-4">Panel administrador</h1>
+          {session.tipo === 'Administrador' ? <AdminCharts products={products} /> : null}
           <ProductTable products={products} onDelete={deleteProduct} session={session} />
         </div>
       ) : (
