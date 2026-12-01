@@ -76,7 +76,7 @@ test('búsqueda filtra productos', () => {
   expect(screen.getByText('Mouse Gamer 16000 DPI')).toBeInTheDocument();
 });
 
-test('operaciones carrito y admin', () => {
+test('operaciones carrito de cliente y gestión de productos del admin', async () => {
   localStorage.clear();
   window.scrollTo = jest.fn();
   window.alert = jest.fn();
@@ -85,13 +85,14 @@ test('operaciones carrito y admin', () => {
   localStorage.setItem('bytestore_usuarios', JSON.stringify([
     { id: 1, run: '111111111', nombres: 'Admin', apellidos: 'ByteStore', correo: 'admin@gmail.com', tipo: 'Administrador', region: 'metropolitana', comuna: 'Maipú', direccion: 'Av', estado: 'Activo' }
   ]));
-  localStorage.setItem('bytestore_sesion', JSON.stringify({ nombres: 'Admin', tipo: 'Administrador', correo: 'admin@gmail.com' }));
-  render(<App />);
+  localStorage.setItem('bytestore_sesion', JSON.stringify({ nombres: 'Cliente', tipo: 'Cliente', correo: 'cliente@gmail.com' }));
+
+  const { unmount } = render(<App />);
   fireEvent.click(screen.getByText('Productos'));
   // añadir primer producto dos veces para cubrir rama existing
   fireEvent.click(screen.getAllByText('Añadir')[0]);
   fireEvent.click(screen.getAllByText('Añadir')[0]);
-  // intentar superar stock (stock=1, ya en cap)
+  // intentar superar stock (stock=2, ya en cap)
   fireEvent.click(screen.getAllByText('Añadir')[0]);
   expect(window.alert).toHaveBeenCalled();
   fireEvent.click(screen.getByText(/Carrito/));
@@ -99,8 +100,25 @@ test('operaciones carrito y admin', () => {
   fireEvent.click(screen.getAllByText('+')[0]);
   fireEvent.click(screen.getAllByText('−')[0]);
   fireEvent.click(screen.getAllByText('Eliminar')[0]);
-  // admin elimina producto
+  unmount();
+
+  // El administrador no compra: sin botón añadir, sin carrito y con alta de productos.
+  localStorage.setItem('bytestore_sesion', JSON.stringify({ nombres: 'Admin', tipo: 'Administrador', correo: 'admin@gmail.com' }));
+  render(<App />);
+  fireEvent.click(screen.getByText('Productos'));
+  expect(screen.queryByText('Añadir')).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: /Carrito/ })).not.toBeInTheDocument();
   fireEvent.click(screen.getByText('Admin'));
+  fireEvent.change(screen.getByLabelText('Código'), { target: { value: 'KB009' } });
+  fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Producto de prueba' } });
+  fireEvent.change(screen.getByLabelText('Categoría'), { target: { value: 'Periféricos' } });
+  fireEvent.change(screen.getByLabelText('Descripción'), { target: { value: 'Producto creado desde el panel.' } });
+  fireEvent.change(screen.getByLabelText(/Precio/), { target: { value: '10000' } });
+  fireEvent.change(screen.getByLabelText(/Cantidad en stock/), { target: { value: '4' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Agregar producto' }));
+  expect(await screen.findByText(/agregado al catálogo con 4 unidades/i)).toBeInTheDocument();
+  expect(screen.getByText('Producto de prueba')).toBeInTheDocument();
+  // admin elimina producto
   fireEvent.click(screen.getAllByText('Eliminar')[0]);
   expect(screen.getByText('Panel administrador')).toBeInTheDocument();
 });

@@ -9,13 +9,16 @@ import ContactForm from './components/organisms/ContactForm';
 import LoginForm from './components/organisms/LoginForm';
 import RegisterForm from './components/organisms/RegisterForm';
 import ProductTable from './components/organisms/ProductTable';
+import ProductForm from './components/organisms/ProductForm';
 import AdminCharts from './components/organisms/AdminCharts';
 import Button from './components/atoms/Button';
 import { enPruebas, getToken, clearTokens } from './services/api';
 import {
-  crearOrden, eliminarProducto, enviarContacto, listarOrdenes, listarProductos,
+  crearOrden, crearProducto, eliminarProducto, enviarContacto, listarOrdenes, listarProductos,
   login as iniciarSesionApi, perfil, registrar as registrarApi
 } from './services/bytestoreService';
+
+const IMAGEN_PRODUCTO_DEFECTO = 'https://images.pexels.com/photos/574073/pexels-photo-574073.jpeg?auto=compress&cs=tinysrgb&w=900';
 
 function App() {
   // Estados principales de la aplicación React.
@@ -71,6 +74,12 @@ function App() {
   // Número total de unidades en el carrito (badge del header).
   const cartCount = cart.reduce((suma, item) => suma + item.cantidad, 0);
 
+  // El administrador y el vendedor son roles de gestión: no compran en la tienda.
+  const puedeComprar = !session || session.tipo === 'Cliente';
+
+  // Sugerencias de categoría para el formulario de alta de productos.
+  const categorias = [...new Set(products.map((product) => product.categoria).filter(Boolean))];
+
   function navigate(nextPage, productId = null) {
     if (productId) setSelectedProductId(productId);
     setPage(nextPage);
@@ -79,6 +88,11 @@ function App() {
 
   // ---- Lógica del carrito ----
   function addToCart(id) {
+    if (!puedeComprar) {
+      window.alert('Los usuarios con rol de gestión no pueden agregar productos al carrito.');
+      return;
+    }
+
     const product = products.find((p) => p.id === Number(id));
     if (!product || product.stock <= 0) {
       window.alert('Producto sin stock.');
@@ -122,6 +136,10 @@ function App() {
   }
 
   async function checkout() {
+    if (!puedeComprar) {
+      window.alert('Los usuarios con rol de gestión no pueden finalizar compras.');
+      return;
+    }
     if (cart.length === 0) return;
 
     if (!enPruebas) {
@@ -161,6 +179,7 @@ function App() {
     const { password, ...sesion } = user;
     saveSession(sesion);
     setSession(sesion);
+    if (sesion.tipo !== 'Cliente') setCart([]);
     navigate('home');
 
     if (!enPruebas) {
@@ -172,6 +191,7 @@ function App() {
         };
         saveSession(sesionApi);
         setSession(sesionApi);
+        if (sesionApi.tipo !== 'Cliente') setCart([]);
       } catch (error) {
         window.alert(error.response?.data?.mensaje || 'No se pudo conectar con la API; se mantuvo la sesión local de demostración.');
       }
@@ -202,6 +222,39 @@ function App() {
   }
 
   // ---- Productos admin ----
+  async function createProduct(datos) {
+    if (session?.tipo !== 'Administrador') {
+      return { ok: false, error: 'Solo el administrador puede crear productos.' };
+    }
+
+    const producto = {
+      ...datos,
+      codigo: datos.codigo.toUpperCase(),
+      imagen: datos.imagen || IMAGEN_PRODUCTO_DEFECTO
+    };
+
+    if (enPruebas) {
+      const nuevo = {
+        ...producto,
+        id: Math.max(0, ...products.map((item) => Number(item.id) || 0)) + 1
+      };
+      setProducts((prev) => [...prev, nuevo]);
+      return { ok: true, producto: nuevo };
+    }
+
+    try {
+      const nuevo = await crearProducto(producto);
+      setProducts((prev) => [...prev.filter((item) => item.id !== nuevo.id), nuevo]
+        .sort((a, b) => Number(a.id) - Number(b.id)));
+      return { ok: true, producto: nuevo };
+    } catch (error) {
+      return {
+        ok: false,
+        error: error.response?.data?.mensaje || 'No se pudo crear el producto en la API.'
+      };
+    }
+  }
+
   function deleteProduct(id) {
     setProducts((prev) => prev.filter((product) => product.id !== Number(id)));
     if (!enPruebas && session?.tipo === 'Administrador') {
@@ -247,7 +300,7 @@ function App() {
               </div>
               <Button variant="outline-dark" onClick={() => navigate('products')}>Ver catálogo completo</Button>
             </div>
-            <ProductList products={products.slice(0, 4)} onView={(id) => navigate('detail', id)} onAdd={addToCart} />
+            <ProductList products={products.slice(0, 4)} onView={(id) => navigate('detail', id)} onAdd={addToCart} canBuy={puedeComprar} />
           </section>
           <section className="bg-white border-top border-bottom">
             <div className="container py-5">
@@ -281,7 +334,7 @@ function App() {
               onChange={(event) => setSearch(event.target.value)}
             />
           </div>
-          <ProductList products={filteredProducts} onView={(id) => navigate('detail', id)} onAdd={addToCart} />
+          <ProductList products={filteredProducts} onView={(id) => navigate('detail', id)} onAdd={addToCart} canBuy={puedeComprar} />
         </div>
       );
       break;
@@ -300,8 +353,12 @@ function App() {
             <p className={`mb-4 ${selectedProduct.stock <= selectedProduct.stockCritico ? 'text-danger' : 'text-success'}`}>
               {selectedProduct.stock > 0 ? `${selectedProduct.stock} unidades disponibles` : 'Agotado'}
             </p>
-            <div className="d-flex flex-wrap gap-2">
-              <Button onClick={() => addToCart(selectedProduct.id)} disabled={selectedProduct.stock <= 0}>Añadir al carrito</Button>
+            <div className="d-flex flex-wrap gap-2 align-items-center">
+              {puedeComprar ? (
+                <Button onClick={() => addToCart(selectedProduct.id)} disabled={selectedProduct.stock <= 0}>Añadir al carrito</Button>
+              ) : (
+                <span className="badge text-bg-secondary p-2">Modo gestión: compra deshabilitada</span>
+              )}
               <Button variant="outline-dark" onClick={() => navigate('products')}>Volver</Button>
             </div>
           </div>
@@ -314,7 +371,15 @@ function App() {
       );
       break;
     case 'cart':
-      content = (
+      content = !puedeComprar ? (
+        <div className="container py-5">
+          <div className="alert alert-warning">
+            <h1 className="h4">Carrito no disponible</h1>
+            <p className="mb-3">Los usuarios con rol de gestión no pueden comprar productos. Inicia sesión como cliente para usar el carrito.</p>
+            <Button variant="outline-dark" onClick={() => navigate('products')}>Volver al catálogo</Button>
+          </div>
+        </div>
+      ) : (
         <div className="container py-5">
           <h1 className="h2 mb-4">Carrito de compras</h1>
           <CartList
@@ -353,7 +418,15 @@ function App() {
       content = session && (session.tipo === 'Administrador' || session.tipo === 'Vendedor') ? (
         <div className="container py-5">
           <h1 className="h2 mb-4">Panel administrador</h1>
-          {session.tipo === 'Administrador' ? <AdminCharts products={products} /> : null}
+          {session.tipo === 'Administrador' ? (
+            <>
+              <div className="alert alert-info">
+                Modo administrador: puedes gestionar productos y órdenes, pero no realizar compras.
+              </div>
+              <AdminCharts products={products} />
+              <ProductForm onCreate={createProduct} categorias={categorias} />
+            </>
+          ) : null}
           <ProductTable products={products} onDelete={deleteProduct} session={session} />
         </div>
       ) : (

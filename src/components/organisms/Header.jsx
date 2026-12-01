@@ -6,7 +6,7 @@ function Header({ cartCount, session, currentPage, onNavigate, onLogout }) {
   const esAdmin = session?.tipo === 'Administrador';
   const esVendedor = session?.tipo === 'Vendedor';
 
-  // El vendedor solo ve catálogo y órdenes: el resto de accesos no aparece en su vista.
+  // El vendedor solo ve catálogo y órdenes; el administrador no compra.
   const links = esVendedor
     ? [
         { id: 'products', label: 'Productos' },
@@ -74,7 +74,7 @@ function Header({ cartCount, session, currentPage, onNavigate, onLogout }) {
                 <Button variant="light" className="btn-sm text-dark" onClick={() => onNavigate('register')}>Registrarse</Button>
               </>
             )}
-            {!esVendedor ? (
+            {!esVendedor && !esAdmin ? (
               <a className="btn btn-sm btn-warning position-relative" href="#cart" onClick={(e) => { e.preventDefault(); onNavigate('cart'); }}>
                 🛒 Carrito <span className="badge text-bg-dark">{cartCount}</span>
               </a>

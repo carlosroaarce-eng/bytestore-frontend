@@ -4,7 +4,8 @@ import Button from '../atoms/Button';
 
 // Molécula: tarjeta de producto reutilizable.
 // Recibe un producto (props) y funciones para ver detalle y añadir al carrito.
-function ProductCard({ product, onView, onAdd }) {
+// canBuy=false oculta la compra para los roles Administrador y Vendedor.
+function ProductCard({ product, onView, onAdd, canBuy = true }) {
   const sinStock = product.stock <= 0;
   return (
     <div className="card h-100 shadow-sm product-card">
@@ -30,9 +31,11 @@ function ProductCard({ product, onView, onAdd }) {
         <Button variant="outline-dark" className="flex-fill" onClick={() => onView(product.id)}>
           Ver detalle
         </Button>
-        <Button variant="primary" className="flex-fill" onClick={() => onAdd(product.id)} disabled={sinStock}>
-          Añadir
-        </Button>
+        {canBuy ? (
+          <Button variant="primary" className="flex-fill" onClick={() => onAdd(product.id)} disabled={sinStock}>
+            Añadir
+          </Button>
+        ) : null}
       </div>
     </div>
   );
