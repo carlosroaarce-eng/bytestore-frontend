@@ -40,6 +40,10 @@ function ProductForm({ onCreate, categorias = [] }) {
       setEstado({ tipo: 'danger', texto: 'Completa código, nombre, descripción y categoría.' });
       return;
     }
+    if (formulario.precio === '' || formulario.stock === '' || formulario.stockCritico === '') {
+      setEstado({ tipo: 'danger', texto: 'Completa el precio, la cantidad en stock y el stock crítico.' });
+      return;
+    }
     if (!Number.isInteger(precio) || precio < 0) {
       setEstado({ tipo: 'danger', texto: 'El precio debe ser un número entero mayor o igual a 0.' });
       return;
