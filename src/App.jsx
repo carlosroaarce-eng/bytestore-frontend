@@ -420,9 +420,6 @@ function App() {
           <h1 className="h2 mb-4">Panel administrador</h1>
           {session.tipo === 'Administrador' ? (
             <>
-              <div className="alert alert-info">
-                Modo administrador: puedes gestionar productos y órdenes, pero no realizar compras.
-              </div>
               <AdminCharts products={products} />
               <ProductForm onCreate={createProduct} categorias={categorias} />
             </>
